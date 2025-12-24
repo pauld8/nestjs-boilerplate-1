@@ -1,0 +1,206 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  USER
+  SPECIALIST
+}
+
+enum VerificationStatus {
+  PENDING
+  VERIFIED
+  EXPIRED
+}
+
+model User {
+  id          String   @id @default(uuid())
+  phoneNumber String   @unique
+  role        UserRole @default(USER)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  verificationCodes PhoneVerification[]
+  motherProfile     MotherProfile?
+  specialistProfile SpecialistProfile?
+
+  // appointments      Appointment[]
+  // sentMessages      Message[]           @relation("SentMessages")
+  // receivedMessages  Message[]           @relation("ReceivedMessages")
+
+  @@index([phoneNumber])
+}
+
+model PhoneVerification {
+  id         String             @id @default(uuid())
+  userId     String
+  code       String
+  status     VerificationStatus @default(PENDING)
+  expiresAt  DateTime
+  verifiedAt DateTime?
+  createdAt  DateTime           @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([code])
+}
+
+model MotherProfile {
+  id             String    @id @default(uuid())
+  userId         String    @unique
+  firstName      String
+  lastName       String
+  babyDueDate    DateTime?
+  babyBirthDate  DateTime?
+  numberOfBabies Int       @default(1)
+  emergencyPhone String?
+  address        String?
+  medicalNotes   String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model SpecialistProfile {
+  id              String   @id @default(uuid())
+  userId          String   @unique
+  firstName       String
+  lastName        String
+  licenseNumber   String?
+  bio             String?
+  yearsExperience Int?
+  isAvailable     Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  specializations SpecialistSpecialization[]
+  user            User                       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // appointments Appointment[] @relation("SpecialistAppointments")
+}
+
+model Specialization {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  description String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  specialists SpecialistSpecialization[]
+
+  @@index([name])
+}
+
+model SpecialistSpecialization {
+  id               String   @id @default(uuid())
+  specialistId     String
+  specializationId String
+  createdAt        DateTime @default(now())
+
+  specialist     SpecialistProfile @relation(fields: [specialistId], references: [id], onDelete: Cascade)
+  specialization Specialization    @relation(fields: [specializationId], references: [id], onDelete: Cascade)
+
+  @@unique([specialistId, specializationId])
+  @@index([specialistId])
+  @@index([specializationId])
+}
+
+// model Appointment {
+//   id             String            @id @default(uuid())
+//   userId         String
+//   specialistId   String
+//   scheduledAt    DateTime
+//   duration       Int               @default(30) // minutes
+//   status         AppointmentStatus @default(SCHEDULED)
+//   notes          String?
+//   feedbackRating Int?              @default(0) // 1-5 stars
+//   feedbackNotes  String?
+//   createdAt      DateTime          @default(now())
+//   updatedAt      DateTime          @updatedAt
+
+//   user       User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+//   specialist SpecialistProfile @relation("SpecialistAppointments", fields: [specialistId], references: [id])
+
+//   @@index([userId])
+//   @@index([specialistId])
+//   @@index([scheduledAt])
+// }
+
+// model CheckIn {
+//   id                String    @id @default(uuid())
+//   userId            String
+//   mood              MoodLevel
+//   energyLevel       Int // 1-10
+//   sleepHours        Float?
+//   painLevel         Int? // 0-10
+//   bleedingLevel     Int? // 0-10
+//   breastfeedingWell Boolean?
+//   notes             String?
+//   createdAt         DateTime  @default(now())
+
+//   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+//   @@index([userId])
+//   @@index([createdAt])
+// }
+
+// model Resource {
+//   id          String   @id @default(uuid())
+//   title       String
+//   description String?
+//   content     String
+//   category    String // e.g., "Breastfeeding", "Mental Health", "Physical Recovery", "Baby Care"
+//   imageUrl    String?
+//   videoUrl    String?
+//   isPublished Boolean  @default(false)
+//   createdAt   DateTime @default(now())
+//   updatedAt   DateTime @updatedAt
+
+//   @@index([category])
+//   @@index([isPublished])
+// }
+
+// model Message {
+//   id         String   @id @default(uuid())
+//   senderId   String
+//   receiverId String
+//   content    String
+//   isRead     Boolean  @default(false)
+//   createdAt  DateTime @default(now())
+
+//   sender   User @relation("SentMessages", fields: [senderId], references: [id], onDelete: Cascade)
+//   receiver User @relation("ReceivedMessages", fields: [receiverId], references: [id], onDelete: Cascade)
+
+//   @@index([senderId])
+//   @@index([receiverId])
+//   @@index([createdAt])
+// }
+
+// enum AppointmentStatus {
+//   SCHEDULED
+//   COMPLETED
+//   CANCELLED
+//   NO_SHOW
+// }
+
+// enum MoodLevel {
+//   VERY_LOW
+//   LOW
+//   NEUTRAL
+//   GOOD
+//   EXCELLENT
+// }
